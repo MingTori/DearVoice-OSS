@@ -10,6 +10,12 @@ resources:
   # Config
   - config/backend-configmap.yaml
 
+  # App
+  - backend-deployment.yaml
+  - backend-service.yaml
+  - frontend-deployment.yaml
+  - frontend-service.yaml
+
   # Database
   - mysql/service.yaml
   - mysql/statefulset.yaml
@@ -18,3 +24,12 @@ resources:
 
   # Ingress (Controller 는 traefik.yaml 로 따로 설치)
   - ingress/ingress.yaml
+
+# Docker Hub 이미지 (Jenkins CD 단계에서 태그를 빌드 태그로 바꿔 배포)
+images:
+  - name: dearvoice-backend
+    newName: minsolkim10/dearvoice-backend
+    newTag: latest
+  - name: dearvoice-frontend
+    newName: minsolkim10/dearvoice-frontend
+    newTag: latest
