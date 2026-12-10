@@ -1,0 +1,31 @@
+# DB 마이그레이션은 backend 파드마다 돌리지 않고 Job 으로 한 번만 실행
+# Job 은 수정이 안 되므로 다시 돌릴 때는 지우고 다시 만든다 (Jenkins CD 단계에서 처리)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-migrate
+  labels:
+    app: backend-migrate
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app: backend-migrate
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: backend-migrate
+          image: dearvoice-backend
+          command: ["python", "manage.py", "migrate", "--noinput"]
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: backend-secret
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
