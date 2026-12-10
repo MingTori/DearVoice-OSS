@@ -1,0 +1,25 @@
+# 컨테이너 안에서 npm ci · npm run build 로 새로 만든다
+node_modules
+dist
+dist-ssr
+
+# 환경변수 파일은 빌드 인자로 넘긴다
+.env
+.env.*
+*.local
+
+# Git · 편집기 · OS
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# 로그 · 테스트 결과
+*.log
+coverage
+test-reports
+
+# Docker 설정 파일
+Dockerfile*
+.dockerignore
