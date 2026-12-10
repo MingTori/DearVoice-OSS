@@ -6,8 +6,11 @@ pipeline {
   agent any
 
   environment {
-    FRONTEND_IMAGE = 'dearvoice-frontend'
-    BACKEND_IMAGE = 'dearvoice-backend'
+    // 개인 Docker Hub 계정 (Jenkins Credentials 에 같은 ID 로 아이디/토큰 등록)
+    DOCKERHUB_USER = 'minsolkim10'
+    DOCKERHUB_CREDENTIALS = 'dockerhub'
+    FRONTEND_IMAGE = "${DOCKERHUB_USER}/dearvoice-frontend"
+    BACKEND_IMAGE = "${DOCKERHUB_USER}/dearvoice-backend"
   }
 
   options {
@@ -53,6 +56,26 @@ pipeline {
               sh 'python manage.py check --settings=config.settings_test'
               sh 'python manage.py test --settings=config.settings_test'
             }
+          }
+        }
+      }
+    }
+
+    stage('Push images') {
+      // PR 은 빌드 · 테스트만 하고 merge 된 브랜치만 Docker Hub 에 올림
+      when {
+        anyOf {
+          branch 'main'
+          branch 'solo/cicd'
+        }
+      }
+      steps {
+        script {
+          docker.withRegistry('https://registry.hub.docker.com', DOCKERHUB_CREDENTIALS) {
+            frontendImage.push(IMAGE_TAG)
+            frontendImage.push('latest')
+            backendImage.push(IMAGE_TAG)
+            backendImage.push('latest')
           }
         }
       }
