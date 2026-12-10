@@ -15,3 +15,6 @@ resources:
   - mysql/statefulset.yaml
   - redis/service.yaml
   - redis/statefulset.yaml
+
+  # Ingress (Controller 는 traefik.yaml 로 따로 설치)
+  - ingress/ingress.yaml
