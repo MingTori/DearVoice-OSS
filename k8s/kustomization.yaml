@@ -7,6 +7,9 @@ namespace: dearvoice
 resources:
   - namespace.yaml
 
+  # Config
+  - config/backend-configmap.yaml
+
   # Database
   - mysql/service.yaml
   - mysql/statefulset.yaml

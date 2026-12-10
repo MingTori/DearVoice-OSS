@@ -1,0 +1,22 @@
+# 비밀이 아닌 backend 설정값 (비밀 값은 backend-secret)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/part-of: dearvoice
+data:
+  DEBUG: "False"
+  # backend = 클러스터 내부 Service 이름 (probe 요청용)
+  ALLOWED_HOSTS: "localhost,127.0.0.1,backend"
+  DB_HOST: "mysql"
+  DB_PORT: "3306"
+  DB_NAME: "dearvoice_db"
+  # Ingress 로 접속하는 주소. 끝에 / 를 붙이지 않는다.
+  FRONTEND_BASE_URL: "http://localhost"
+  CORS_ALLOWED_ORIGINS: ""
+  CELERY_BROKER_URL: "redis://redis:6379/0"
+  CELERY_RESULT_BACKEND: "redis://redis:6379/0"
+  # google-tts-key Secret 을 이 경로에 파일로 마운트
+  GOOGLE_APPLICATION_CREDENTIALS: "/var/secrets/google/google-tts.json"
