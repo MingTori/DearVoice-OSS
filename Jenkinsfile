@@ -9,6 +9,9 @@ pipeline {
     // 개인 Docker Hub 계정 (Jenkins Credentials 에 같은 ID 로 아이디/토큰 등록)
     DOCKERHUB_USER = 'minsolkim10'
     DOCKERHUB_CREDENTIALS = 'dockerhub'
+    // 배포할 클러스터의 kubeconfig (Jenkins Credentials 에 Secret file 로 등록)
+    KUBECONFIG_CREDENTIALS = 'kubeconfig'
+    K8S_NAMESPACE = 'dearvoice'
     FRONTEND_IMAGE = "${DOCKERHUB_USER}/dearvoice-frontend"
     BACKEND_IMAGE = "${DOCKERHUB_USER}/dearvoice-backend"
   }
@@ -77,6 +80,46 @@ pipeline {
             backendImage.push(IMAGE_TAG)
             backendImage.push('latest')
           }
+        }
+      }
+    }
+
+    stage('Deploy to Kubernetes') {
+      when {
+        anyOf {
+          branch 'main'
+          branch 'solo/cicd'
+        }
+      }
+      steps {
+        withCredentials([file(credentialsId: KUBECONFIG_CREDENTIALS, variable: 'KUBECONFIG')]) {
+          sh '''
+            set -e
+            kubectl get nodes
+
+            # latest 대신 이번 빌드 태그로 바꾼 매니페스트를 만든다
+            MANIFEST="$(mktemp)"
+            trap 'rm -f "$MANIFEST"' EXIT
+            kubectl kustomize k8s \
+              | sed -e "s|image: ${BACKEND_IMAGE}:latest|image: ${BACKEND_IMAGE}:${IMAGE_TAG}|" \
+                    -e "s|image: ${FRONTEND_IMAGE}:latest|image: ${FRONTEND_IMAGE}:${IMAGE_TAG}|" \
+              > "$MANIFEST"
+
+            # Secret 이 없으면 backend 가 뜨지 않으므로 먼저 확인
+            kubectl -n "$K8S_NAMESPACE" get secret backend-secret mysql-secret
+
+            # 1) 마이그레이션 Job 을 새 이미지로 다시 만들고 끝날 때까지 대기
+            kubectl -n "$K8S_NAMESPACE" delete job backend-migrate --ignore-not-found
+            kubectl apply -l app=backend-migrate -f "$MANIFEST"
+            kubectl -n "$K8S_NAMESPACE" wait --for=condition=complete job/backend-migrate --timeout=300s
+
+            # 2) 나머지 리소스 적용 (Deployment 는 롤링 업데이트)
+            kubectl apply -f "$MANIFEST"
+            for d in backend frontend celery-worker celery-beat; do
+              kubectl -n "$K8S_NAMESPACE" rollout status deployment/$d --timeout=300s
+            done
+            kubectl -n "$K8S_NAMESPACE" get pods
+          '''
         }
       }
     }
