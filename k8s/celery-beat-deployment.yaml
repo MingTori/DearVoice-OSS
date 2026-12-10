@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery-beat
+  labels:
+    app: celery-beat
+spec:
+  # beat 는 예약 작업을 중복으로 넣지 않도록 1개만
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: celery-beat
+  template:
+    metadata:
+      labels:
+        app: celery-beat
+    spec:
+      containers:
+        - name: celery-beat
+          # backend 와 같은 이미지에서 명령만 다르게 실행
+          image: dearvoice-backend
+          command: ["celery"]
+          args: ["-A", "config", "beat", "-l", "info"]
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: backend-secret
+          volumeMounts:
+            - name: google-tts-key
+              mountPath: /var/secrets/google
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: google-tts-key
+          secret:
+            secretName: google-tts-key
+            optional: true
