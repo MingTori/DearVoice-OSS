@@ -18,6 +18,7 @@ RUN npm run build
 # 2단계: nginx 로 정적 파일만 서빙 (node · 소스는 최종 이미지에 안 들어감)
 FROM nginx:stable-alpine
 
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80
